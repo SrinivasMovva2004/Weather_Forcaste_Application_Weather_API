@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% if weather %}{{ weather.city }} Weather{% else %}SkyPulse Weather{% endif %}</title>
+  {% load static %}
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,300&family=DM+Serif+Display&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'weather/css/style.css' %}">
+</head>
+<body class="{% if weather %}{{ weather.bg_theme }}{% else %}theme-default{% endif %}">
+
+  <!-- Animated background blobs -->
+  <div class="bg-canvas">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="blob blob-3"></div>
+    <div class="particles" id="particles"></div>
+  </div>
+
+  <div class="app-wrapper">
+
+    <!-- ── HEADER / SEARCH ── -->
+    <header class="app-header">
+      <div class="brand">
+        <span class="brand-icon">⛅</span>
+        <span class="brand-name">SkyPulse</span>
+      </div>
+
+      <form class="search-form" action="/" method="GET">
+        <div class="search-box">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+          </svg>
+          <input
+            type="text"
+            name="city"
+            class="search-input"
+            placeholder="Search for a city…"
+            value="{{ city_query }}"
+            autocomplete="off"
+            autofocus
+          >
+          <button type="submit" class="search-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <path d="M5 12h14M12 5l7 7-7 7"/>
+            </svg>
+          </button>
+        </div>
+      </form>
+
+      <div class="header-right">
+        <span class="units-badge">°C</span>
+      </div>
+    </header>
+
+    <!-- ── API KEY NOTICE ── -->
+    {% if api_key_placeholder %}
+    <div class="notice-banner">
+      <span class="notice-icon">🔑</span>
+      <div>
+        <strong>API Key Required</strong> — Open <code>.env</code> and set your
+        <a href="https://openweathermap.org/api" target="_blank">OpenWeatherMap API key</a>
+        as <code>OPENWEATHER_API_KEY=your_key_here</code>, then restart the server.
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- ── ERROR STATE ── -->
+    {% if error %}
+    <div class="error-card glass-card">
+      <div class="error-emoji">🌪️</div>
+      <h2>Oops!</h2>
+      <p>{{ error }}</p>
+      <a href="/" class="btn-primary">Try Again</a>
+    </div>
+
+    <!-- ── WEATHER CONTENT ── -->
+    {% elif weather %}
+    <main class="weather-main">
+
+      <!-- Current Weather Hero -->
+      <section class="hero-card glass-card">
+        <div class="hero-left">
+          <div class="location-row">
+            <svg class="location-pin" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/>
+            </svg>
+            <h1 class="city-name">{{ weather.city }}, {{ weather.country }}</h1>
+          </div>
+          <p class="local-time">{{ weather.local_time }}</p>
+          <div class="temp-display">
+            <span class="temp-number">{{ weather.temp }}</span>
+            <span class="temp-unit">°C</span>
+          </div>
+          <p class="weather-desc">{{ weather.description }}</p>
+          <p class="feels-like">Feels like {{ weather.feels_like }}°C · High {{ weather.temp_max }}° · Low {{ weather.temp_min }}°</p>
+        </div>
+        <div class="hero-right">
+          <div class="weather-emoji-big animate-float">{{ weather.emoji }}</div>
+          <div class="condition-badge {{ weather.condition_class }}">{{ weather.description }}</div>
+        </div>
+      </section>
+
+      <!-- Stats Grid -->
+      <section class="stats-grid">
+        <div class="stat-card glass-card">
+          <div class="stat-icon">💧</div>
+          <div class="stat-label">Humidity</div>
+          <div class="stat-value">{{ weather.humidity }}<span class="stat-unit">%</span></div>
+          <div class="stat-bar">
+            <div class="stat-fill" style="width: {{ weather.humidity }}%"></div>
+          </div>
+        </div>
+
+        <div class="stat-card glass-card">
+          <div class="stat-icon">💨</div>
+          <div class="stat-label">Wind Speed</div>
+          <div class="stat-value">{{ weather.wind_speed }}<span class="stat-unit">km/h</span></div>
+          <div class="wind-compass">
+            <div class="compass-needle" style="transform: rotate({{ weather.wind_deg }}deg)">↑</div>
+          </div>
+        </div>
+
+        <div class="stat-card glass-card">
+          <div class="stat-icon">👁️</div>
+          <div class="stat-label">Visibility</div>
+          <div class="stat-value">{{ weather.visibility }}<span class="stat-unit">km</span></div>
+          <div class="stat-bar">
+            <div class="stat-fill" style="width: {% widthratio weather.visibility 10 100 %}%"></div>
+          </div>
+        </div>
+
+        <div class="stat-card glass-card">
+          <div class="stat-icon">🌡️</div>
+          <div class="stat-label">Pressure</div>
+          <div class="stat-value">{{ weather.pressure }}<span class="stat-unit">hPa</span></div>
+          <div class="pressure-gauge">
+            <div class="gauge-arc"></div>
+          </div>
+        </div>
+
+        <div class="stat-card glass-card">
+          <div class="stat-icon">☁️</div>
+          <div class="stat-label">Cloud Cover</div>
+          <div class="stat-value">{{ weather.clouds }}<span class="stat-unit">%</span></div>
+          <div class="stat-bar">
+            <div class="stat-fill" style="width: {{ weather.clouds }}%"></div>
+          </div>
+        </div>
+
+        <div class="stat-card glass-card">
+          <div class="stat-icon">🌿</div>
+          <div class="stat-label">Dew Point</div>
+          <div class="stat-value">{{ weather.dew_point }}<span class="stat-unit">°C</span></div>
+        </div>
+      </section>
+
+      <!-- Sun Arc -->
+      <section class="sun-card glass-card">
+        <div class="sun-header">
+          <span class="sun-title">☀️ Sunrise & Sunset</span>
+        </div>
+        <div class="sun-arc-container">
+          <div class="sun-arc">
+            <svg viewBox="0 0 300 160" class="arc-svg">
+              <defs>
+                <linearGradient id="arcGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" style="stop-color:#f97316;stop-opacity:1" />
+                  <stop offset="50%" style="stop-color:#fbbf24;stop-opacity:1" />
+                  <stop offset="100%" style="stop-color:#f97316;stop-opacity:1" />
+                </linearGradient>
+              </defs>
+              <path d="M 20 150 Q 150 10 280 150" fill="none" stroke="url(#arcGrad)" stroke-width="3" stroke-dasharray="6 4" opacity="0.5"/>
+              <path d="M 20 150 Q 150 10 280 150" fill="none" stroke="url(#arcGrad)" stroke-width="3" stroke-dasharray="300" stroke-dashoffset="0" class="arc-progress"/>
+              <circle cx="20" cy="150" r="6" fill="#f97316"/>
+              <circle cx="280" cy="150" r="6" fill="#f97316"/>
+              <line x1="20" y1="150" x2="280" y2="150" stroke="rgba(255,255,255,0.15)" stroke-width="1"/>
+              <!-- Sun position dot -->
+              <circle class="sun-pos" cx="150" cy="60" r="10" fill="#fbbf24" filter="url(#glow)"/>
+              <defs>
+                <filter id="glow">
+                  <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
+                  <feMerge><feMergeNode in="coloredBlur"/><feMergeNode in="SourceGraphic"/></feMerge>
+                </filter>
+              </defs>
+            </svg>
+          </div>
+          <div class="sun-times">
+            <div class="sun-time">
+              <span class="sun-emoji">🌅</span>
+              <div>
+                <div class="time-label">Sunrise</div>
+                <div class="time-value">{{ weather.sunrise }}</div>
+              </div>
+            </div>
+            <div class="sun-time">
+              <span class="sun-emoji">🌇</span>
+              <div>
+                <div class="time-label">Sunset</div>
+                <div class="time-value">{{ weather.sunset }}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {% if forecast %}
+      <!-- Hourly Forecast -->
+      <section class="hourly-section glass-card">
+        <h2 class="section-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>
+          </svg>
+          Hourly Forecast
+        </h2>
+        <div class="hourly-scroll">
+          {% for hour in forecast.hourly %}
+          <div class="hourly-item {% if forloop.first %}hourly-now{% endif %}">
+            <span class="hourly-time">{% if forloop.first %}Now{% else %}{{ hour.time }}{% endif %}</span>
+            <span class="hourly-emoji">{{ hour.emoji }}</span>
+            <span class="hourly-temp">{{ hour.temp }}°</span>
+            {% if hour.pop > 0 %}
+            <span class="hourly-pop">💧 {{ hour.pop }}%</span>
+            {% endif %}
+          </div>
+          {% endfor %}
+        </div>
+      </section>
+
+      <!-- 7-Day Forecast -->
+      <section class="daily-section glass-card">
+        <h2 class="section-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+          </svg>
+          7-Day Forecast
+        </h2>
+        <div class="daily-list">
+          {% for day in forecast.daily %}
+          <div class="daily-row {% if forloop.first %}daily-today{% endif %}">
+            <div class="daily-day">
+              {% if forloop.first %}Today{% else %}{{ day.short_day }}{% endif %}
+              <span class="daily-date">{{ day.date }}</span>
+            </div>
+            <div class="daily-middle">
+              <span class="daily-emoji">{{ day.emoji }}</span>
+              <span class="daily-desc">{{ day.description }}</span>
+              {% if day.pop > 0 %}
+              <span class="daily-pop">💧 {{ day.pop }}%</span>
+              {% endif %}
+            </div>
+            <div class="daily-temps">
+              <span class="temp-high">{{ day.temp_max }}°</span>
+              <div class="temp-range-bar">
+                <div class="temp-range-fill"></div>
+              </div>
+              <span class="temp-low">{{ day.temp_min }}°</span>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </section>
+      {% endif %}
+
+    </main>
+
+    <!-- ── EMPTY / LANDING STATE ── -->
+    {% else %}
+    <div class="landing-state">
+      <div class="landing-emoji animate-float">🌍</div>
+      <h1 class="landing-title">SkyPulse Weather</h1>
+      <p class="landing-sub">Real-time weather for any city in the world</p>
+      <form class="landing-search" action="/" method="GET">
+        <input type="text" name="city" placeholder="Enter city name…" class="search-input-lg" autofocus>
+        <button type="submit" class="btn-primary btn-lg">Get Weather</button>
+      </form>
+      <div class="quick-cities">
+        <span class="qc-label">Quick access:</span>
+        {% for qc  in quick_cities  %}
+        <a href="/?city={{ qc }}" class="qc-chip">{{ qc }}</a>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    <footer class="app-footer">
+      <p>Powered by <a href="https://openweathermap.org" target="_blank">OpenWeatherMap</a> · Built with Django</p>
+    </footer>
+  </div>
+
+  <script src="{% static 'weather/js/app.js' %}"></script>
+</body>
+</html>
